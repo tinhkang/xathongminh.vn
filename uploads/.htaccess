@@ -1,0 +1,6 @@
+# Ảnh công khai (logo, ảnh bìa). Không cho chạy mã.
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes -ExecCGI
+RemoveHandler .php .phtml
