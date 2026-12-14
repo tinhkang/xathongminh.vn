@@ -17,7 +17,7 @@ if (is_post()) {
 header('Content-Type: text/html; charset=utf-8');
 echo head_tags('Đăng nhập · ' . ($xa ? $xa['ten'] : 'Xã Thông Minh'), '', false);
 echo '<link rel="stylesheet" href="' . h(asset('css/admin.css')) . '"></head><body class="auth-page">' . staging_banner() . '<main class="auth-box">';
-echo '<div class="auth-brand"><img src="' . h($xa && $xa['logo'] ? '/' . ltrim($xa['logo'], '/') : asset('img/quoc-huy.png')) . '" alt="" width="52" height="53"><div><strong>' . h($xa ? $xa['ten'] : 'Xã Thông Minh') . '</strong><small>' . h($xa ? 'Cơ sở dữ liệu ' . ten_goi_thon(true) . ' · ' . ten_tinh($xa['ma_tinh']) : 'Quản trị nền tảng') . '</small></div></div>';
+echo '<div class="auth-brand">' . xa_mark($xa, 52) . '<div><strong>' . h($xa ? $xa['ten'] : 'Xã Thông Minh') . '</strong><small>' . h($xa ? 'Cơ sở dữ liệu ' . ten_goi_thon(true) . ' · ' . ten_tinh($xa['ma_tinh']) : 'Quản trị nền tảng') . '</small></div></div>';
 echo '<h1 style="font-size:20px">Đăng nhập</h1>';
 if ($err) echo '<div class="alert alert-error" role="alert">' . h($err) . '</div>';
 echo flashes();

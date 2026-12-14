@@ -341,6 +341,142 @@ function sql(q) { return execSync(`mysql --default-character-set=utf8mb4 -uroot 
   await p3.goto(X + '/quan-tri/ho-so');
   check('Kỳ mới hiển thị số liệu kỳ trước để đối chiếu', (await p3.textContent('body')).includes('Kỳ trước: 312'));
 
+  /* ===== v1.1 — Hồ sơ xã, bản đồ, OCOP, dự án, album, trợ lý ảo, chuyển dữ liệu ===== */
+  const IMG = path.join(__dirname, '..', '..', 'assets', 'img', 'xtm-logo-512.png');
+  // Số liệu cấp xã + kiểm tra logic TTHC
+  const kyDuyet = sql("SELECT h.ky_id FROM xtm_ho_so h JOIN xtm_xa x ON x.id=h.xa_id WHERE x.slug='thachha' AND h.trang_thai=4 LIMIT 1");
+  await p2.goto(X + '/quan-tri/so-lieu-xa?ky=' + kyDuyet);
+  await p2.fill('#so_HO_SO_TIEP_NHAN', '100'); await p2.fill('#so_HO_SO_GIAI_QUYET', '95');
+  await p2.fill('#so_HO_SO_TRUOC_HAN', '60'); await p2.fill('#so_HO_SO_DUNG_HAN', '40'); await p2.fill('#so_HO_SO_QUA_HAN', '5');
+  await Promise.all([p2.waitForLoadState('load'), p2.click('button:has-text("Lưu số liệu cấp xã")')]);
+  check('Số liệu cấp xã: chặn trước+đúng+quá hạn > đã giải quyết', (await p2.textContent('body')).includes('lớn hơn số hồ sơ đã giải quyết'));
+  await p2.fill('#so_HO_SO_TRUOC_HAN', '50');
+  await p2.fill('input[name=nguon_HO_SO_TIEP_NHAN]', 'Báo cáo một cửa');
+  await Promise.all([p2.waitForLoadState('load'), p2.click('button:has-text("Lưu số liệu cấp xã")')]);
+  check('Lưu số liệu cấp xã', sql("SELECT COUNT(*) FROM xtm_xa_so_lieu s JOIN xtm_xa x ON x.id=s.xa_id WHERE x.slug='thachha' AND s.so IS NOT NULL") === '5');
+  check('Gợi ý số liệu cấp xã từ thôn đã duyệt', (await p2.$$('button[data-fill]')).length > 0);
+
+  // Cài đặt: tâm bản đồ + trợ lý ảo
+  await p2.goto(X + '/quan-tri/cai-dat');
+  await p2.fill('input[name=chatbot_url]', 'http://khong-an-toan.example');
+  await Promise.all([p2.waitForLoadState('load'), p2.click('button:has-text("Lưu thông tin")')]);
+  check('Trợ lý ảo: chỉ nhận liên kết https', (await p2.textContent('body')).includes('phải là liên kết https'));
+  await p2.fill('input[name=chatbot_url]', 'https://example.org/tro-ly');
+  await p2.fill('#vi_do', '18,52'); await p2.fill('#kinh_do', '105.44');
+  await Promise.all([p2.waitForLoadState('load'), p2.click('button:has-text("Lưu thông tin")')]);
+  check('Lưu tâm bản đồ và trợ lý ảo', sql("SELECT CONCAT(vi_do,'|',chatbot_url) FROM xtm_xa WHERE slug='thachha'") === '18.5200000|https://example.org/tro-ly');
+  await p2.click('.map-box[data-map-picker]', { position: { x: 120, y: 90 } });
+  check('Bấm bản đồ chọn tọa độ', (await p2.inputValue('#vi_do')) !== '18.52');
+
+  // Nét riêng – điểm đến (ảnh + tọa độ)
+  await p2.goto(X + '/quan-tri/noi-dung/sua?loai=diem_den');
+  await p2.fill('input[name=tieu_de]', 'Đình làng Hồng Phú');
+  await p2.fill('textarea[name=tom_tat]', 'Ngôi đình cổ, nơi tổ chức lễ hội đầu xuân.');
+  await p2.fill('textarea[name=noi_dung]', 'Đoạn thứ nhất.\n\nĐoạn thứ hai.');
+  await p2.selectOption('select[name=tt_phan_loai]', 'Di tích lịch sử – văn hóa');
+  await p2.fill('#vi_do', '18.51'); await p2.fill('#kinh_do', '105.43');
+  await p2.setInputFiles('input[name=anh]', IMG);
+  await p2.check('input[name=noi_bat]');
+  await Promise.all([p2.waitForLoadState('load'), p2.click('button:has-text("Lưu")')]);
+  const ddId = sql("SELECT id FROM xtm_noi_dung WHERE tieu_de='Đình làng Hồng Phú'");
+  check('Thêm điểm đến có ảnh và tọa độ', ddId !== '' && sql(`SELECT anh IS NOT NULL AND vi_do IS NOT NULL FROM xtm_noi_dung WHERE id=${ddId}`) === '1');
+  await p2.setInputFiles('input[name="anh_moi[]"]', [IMG, IMG]);
+  await Promise.all([p2.waitForLoadState('load'), p2.click('button:has-text("Tải ảnh lên")')]);
+  check('Thư viện ảnh của điểm đến', sql(`SELECT COUNT(*) FROM xtm_anh WHERE noi_dung_id=${ddId}`) === '2');
+
+  // OCOP: liên kết mua phải https
+  await p2.goto(X + '/quan-tri/noi-dung/sua?loai=ocop');
+  await p2.fill('input[name=tieu_de]', 'Cam Thạch Hà');
+  await p2.selectOption('select[name=tt_so_sao]', '4 sao');
+  await p2.fill('input[name=tt_chu_the]', 'HTX Cam Thạch Hà');
+  await p2.fill('input[name=tt_lien_ket_mua]', 'javascript:alert(1)');
+  await Promise.all([p2.waitForLoadState('load'), p2.click('button:has-text("Lưu")')]);
+  check('OCOP: chặn liên kết mua không phải https', (await p2.textContent('body')).includes('phải bắt đầu bằng https://'));
+  await p2.fill('input[name=tt_lien_ket_mua]', 'https://shop.example/cam');
+  await Promise.all([p2.waitForLoadState('load'), p2.click('button:has-text("Lưu")')]);
+  check('Thêm sản phẩm OCOP', sql("SELECT COUNT(*) FROM xtm_noi_dung WHERE loai='ocop' AND tieu_de='Cam Thạch Hà'") === '1');
+
+  // Dự án + tiến độ
+  await p2.goto(X + '/quan-tri/noi-dung/sua?loai=du_an');
+  await p2.fill('input[name=tieu_de]', 'Nhà văn hóa thôn Nam Phố');
+  await p2.fill('input[name=tt_tong_muc_dau_tu]', '2.000.000.000');
+  await Promise.all([p2.waitForLoadState('load'), p2.click('button:has-text("Lưu")')]);
+  await p2.fill('input[name=tien_do]', '60'); await p2.fill('input[name=giai_ngan]', '1.000.000.000');
+  await p2.fill('#tien-do textarea[name=ghi_chu]', 'Xong phần thô');
+  await Promise.all([p2.waitForLoadState('load'), p2.click('button:has-text("Ghi nhận tiến độ")')]);
+  check('Ghi nhận tiến độ dự án', sql("SELECT d.tien_do FROM xtm_du_an_tien_do d JOIN xtm_noi_dung n ON n.id=d.noi_dung_id WHERE n.tieu_de='Nhà văn hóa thôn Nam Phố'") === '60');
+
+  // Album
+  await p2.goto(X + '/quan-tri/album');
+  await p2.setInputFiles('input[name="anh[]"]', [IMG, IMG, IMG]);
+  await p2.fill('input[name=chu_thich]', 'Lễ hội đầu xuân');
+  await Promise.all([p2.waitForLoadState('load'), p2.click('button:has-text("Tải ảnh lên")')]);
+  check('Album: tải nhiều ảnh một lần', sql("SELECT COUNT(*) FROM xtm_anh a JOIN xtm_xa x ON x.id=a.xa_id WHERE x.slug='thachha' AND a.noi_dung_id IS NULL") === '3');
+
+  // Phân quyền: thôn và khách không vào được quản trị hồ sơ xã
+  const rThon = await p3.goto(X + '/quan-tri/noi-dung?loai=ocop');
+  check('Cán bộ thôn không vào được quản trị nội dung xã', rThon.status() === 403);
+
+  // Trang công khai
+  const pv = await ctx.newPage(); pv.on('pageerror', (e) => errors.push(e.message));
+  await pv.goto(X + '/');
+  const homeHtml = await pv.content();
+  check('Trang chủ có Nét riêng, OCOP, Dự án, Bản đồ', ['id="net-rieng"', 'id="ocop"', 'id="du-an"', 'id="ban-do"'].every((s) => homeHtml.includes(s)));
+  check('Trang chủ có khối Phục vụ người dân (95% đúng hạn)', (await pv.textContent('#phuc-vu')).includes('94,7%') || (await pv.textContent('#phuc-vu')).includes('94.7%'));
+  check('Bản đồ trang chủ có điểm', (await pv.$$('.xtm-pin')).length >= 1);
+  await shot(pv, '09-trang-chu-ho-so-xa');
+  await pv.click('#bot-fab');
+  check('Trợ lý ảo mở khung chatbot khi bấm', (await pv.getAttribute('#bot-panel iframe', 'src')) === 'https://example.org/tro-ly');
+  await pv.goto(X + '/noi-dung/' + ddId);
+  check('Trang chi tiết điểm đến', (await pv.textContent('h1')).includes('Đình làng Hồng Phú') && (await pv.$$('.prose p')).length === 2);
+  await pv.click('[data-gallery] a');
+  check('Xem ảnh phóng to (lightbox)', await pv.isVisible('.lightbox img'));
+  await pv.keyboard.press('Escape');
+  await pv.goto(X + '/du-an');
+  check('Trang dự án hiện tiến độ 60%', (await pv.textContent('main')).includes('60%'));
+  await pv.goto(X + '/ban-do');
+  check('Trang bản đồ có lớp và điểm', (await pv.$$('.xtm-pin')).length >= 1 && (await pv.$$('.leaflet-control-layers')).length === 1);
+  await shot(pv, '10-ban-do');
+  await pv.goto(X + '/album');
+  check('Album công khai', (await pv.$$('.gallery a')).length === 3);
+  await pv.goto(X + '/net-rieng?loai=' + encodeURIComponent('Di tích lịch sử – văn hóa'));
+  check('Lọc nét riêng theo phân loại', (await pv.$$('.nd-card')).length === 1);
+  const hidden = await pv.goto(X + '/noi-dung/999999');
+  check('Nội dung không tồn tại trả 404', hidden.status() === 404);
+  const noEmblem = [await pv.goto(X + '/'), await pv.goto(X + '/dang-nhap'), await pv.goto(ROOT + '/')];
+  let emblem = false;
+  for (const u of [X + '/', X + '/dang-nhap', ROOT + '/', X + '/quan-tri']) { await p2.goto(u); if (/quoc-huy|quốc huy/i.test(await p2.content())) emblem = true; }
+  check('Không dùng Quốc huy trên trang nền tảng / xã', !emblem && noEmblem.every((r) => r.status() === 200));
+
+  // Chuyển dữ liệu hệ thống cũ (quản trị nền tảng) vào Cẩm Bình
+  const FIX = path.join(__dirname, 'mau-he-thong-cu.sql');
+  await page.goto(ROOT + '/quan-tri/chuyen-du-lieu');
+  await page.setInputFiles('input[name=tep]', FIX);
+  await Promise.all([page.waitForLoadState('load'), page.click('button:has-text("Tải lên và xem trước")')]);
+  check('Xem trước dữ liệu cũ', (await page.textContent('body')).includes('Thôn Đông Mẫu'));
+  const cbId = sql("SELECT id FROM xtm_xa WHERE slug='cambinh'");
+  await page.selectOption('select[name=xa_id]', cbId);
+  await page.check('input[name=xac_nhan]');
+  await Promise.all([page.waitForLoadState('load'), page.click('button:has-text("Chuyển dữ liệu")')]);
+  check('Chuyển dữ liệu: báo cáo kết quả', (await page.textContent('body')).includes('Đã chuyển dữ liệu vào'));
+  check('Chuyển dữ liệu: thôn giữ mã cũ + tọa độ', sql(`SELECT CONCAT(ma_cu,'|',vi_do) FROM xtm_thon WHERE xa_id=${cbId} AND ten='Thôn Đông Mẫu'`) === '101|18.4950890');
+  check('Chuyển dữ liệu: số liệu + trạng thái kỳ', sql(`SELECT CONCAT(h.trang_thai,'|',CAST(g.so AS UNSIGNED)) FROM xtm_gia_tri g JOIN xtm_ho_so h ON h.id=g.ho_so_id JOIN xtm_chi_tieu c ON c.id=g.chi_tieu_id JOIN xtm_thon t ON t.id=h.thon_id WHERE t.ma_cu='101' AND t.xa_id=${cbId} AND c.ma='tong_so_ho'`) === '4|300');
+  check('Chuyển dữ liệu: cán bộ thôn (trưởng thôn)', sql(`SELECT g.chu FROM xtm_gia_tri g JOIN xtm_ho_so h ON h.id=g.ho_so_id JOIN xtm_chi_tieu c ON c.id=g.chi_tieu_id JOIN xtm_thon t ON t.id=h.thon_id WHERE t.ma_cu='101' AND t.xa_id=${cbId} AND c.ma='truong_thon'`) === 'Trần Thị Thử');
+  check('Chuyển dữ liệu: hồ sơ xã (điểm đến, dự án, OCOP, số liệu xã)', sql(`SELECT COUNT(*) FROM xtm_noi_dung WHERE xa_id=${cbId}`) === '3' && sql(`SELECT COUNT(*) FROM xtm_xa_so_lieu WHERE xa_id=${cbId}`) === '3' && sql(`SELECT COUNT(*) FROM xtm_du_an_tien_do d JOIN xtm_noi_dung n ON n.id=d.noi_dung_id WHERE n.xa_id=${cbId}`) === '1');
+  // chạy lại: không tạo trùng
+  await page.goto(ROOT + '/quan-tri/chuyen-du-lieu');
+  await page.setInputFiles('input[name=tep]', FIX);
+  await Promise.all([page.waitForLoadState('load'), page.click('button:has-text("Tải lên và xem trước")')]);
+  await page.selectOption('select[name=xa_id]', cbId); await page.check('input[name=xac_nhan]');
+  await Promise.all([page.waitForLoadState('load'), page.click('button:has-text("Chuyển dữ liệu")')]);
+  check('Chuyển dữ liệu lần 2 không tạo trùng', sql(`SELECT COUNT(*) FROM xtm_thon WHERE xa_id=${cbId} AND ma_cu IN ('101','102')`) === '2' && sql(`SELECT COUNT(*) FROM xtm_noi_dung WHERE xa_id=${cbId}`) === '3');
+  const pq = await browser.newContext(); const pqp = await pq.newPage();
+  const r1 = await pqp.goto(XA('cambinh') + '/CongKhai/101'); const u1 = pqp.url();
+  const r2 = await pqp.goto(XA('cambinh') + '/thon-dong-mau'); const u2 = pqp.url();
+  const st = (r) => { const f = r.request().redirectedFrom(); return f ? f.response().then((x) => x.status()) : Promise.resolve(0); };
+  check('Mã QR cũ (/CongKhai/101, /thon-dong-mau) chuyển 301 đúng thôn', u1.endsWith('/thon/dong-mau') && u2.endsWith('/thon/dong-mau') && (await st(r1)) === 301 && (await st(r2)) === 301, u1 + ' ' + u2);
+  await pq.close();
+
   // Mobile công khai
   const mob = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const p5 = await mob.newPage(); p5.on('pageerror', (e) => errors.push(e.message));

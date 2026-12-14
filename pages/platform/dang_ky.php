@@ -31,7 +31,7 @@ header('Content-Type: text/html; charset=utf-8');
 echo head_tags('Đăng ký tham gia · Xã Thông Minh', 'Đăng ký đưa xã, phường lên nền tảng Xã Thông Minh.');
 echo '<link rel="stylesheet" href="' . h(asset('css/app.css')) . '"></head><body class="pf">' . staging_banner();
 ?>
-<header class="pf-top"><div class="wrap pf-top-in"><a class="pf-logo" href="/"><img src="<?= h(asset('img/quoc-huy.png')) ?>" alt="" width="40" height="41"><span><strong>Xã Thông Minh</strong><small>Nền tảng dữ liệu thôn, tổ dân phố</small></span></a><nav class="pf-nav"><a href="/">Trang chủ</a></nav></div></header>
+<header class="pf-top"><div class="wrap pf-top-in"><a class="pf-logo" href="/"><?= xtm_logo(40) ?><span><strong>Xã Thông Minh</strong><small>Nền tảng dữ liệu thôn, tổ dân phố</small></span></a><nav class="pf-nav"><a href="/">Trang chủ</a></nav></div></header>
 <main class="wrap narrow section">
 <?php if ($ok): ?>
   <div class="panel success"><h1>Đã nhận đăng ký</h1><p>Cảm ơn anh/chị. Quản trị nền tảng sẽ liên hệ qua số điện thoại đã cung cấp để xác nhận và khởi tạo trang cho xã.</p><p><a class="btn" href="/">Về trang chủ</a></p></div>

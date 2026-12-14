@@ -45,7 +45,7 @@ if (!$err && is_post()) {
 
 header('Content-Type: text/html; charset=utf-8');
 echo head_tags('Cài đặt Xã Thông Minh', '', false) . '<link rel="stylesheet" href="' . h(asset('css/admin.css')) . '"></head><body class="auth-page"><main class="auth-box wide">';
-echo '<div class="auth-brand"><img src="' . h(asset('img/quoc-huy.png')) . '" alt="" width="52" height="53"><div><strong>Xã Thông Minh</strong><small>Cài đặt và nâng cấp hệ thống · v' . h(XTM_VERSION) . '</small></div></div>';
+echo '<div class="auth-brand">' . xtm_logo(52) . '<div><strong>Xã Thông Minh</strong><small>Cài đặt và nâng cấp hệ thống · v' . h(XTM_VERSION) . '</small></div></div>';
 if ($err) echo '<div class="alert alert-error">' . h($err) . '</div>';
 if ($done) { echo '<div class="alert alert-success"><b>Hoàn tất.</b><ul>'; foreach ($done as $d) echo '<li>' . h($d) . '</li>'; echo '</ul></div>'; }
 

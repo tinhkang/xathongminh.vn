@@ -30,7 +30,7 @@ foreach ($rows as $r) {
         $cu = trang_thai_ho_so((int)$cu)[0];
         $moi = trang_thai_ho_so((int)$parts[0])[0] . (isset($parts[1]) ? ' — ' . $parts[1] : '');
     }
-    echo '<tr><td data-l="Thời gian" class="nowrap">' . h(ngay($r['thoi_gian'], true)) . '</td><td data-l="Người">' . h($r['ho_ten']) . '</td><td data-l="Thôn · kỳ" class="small">' . h($r['ten_thon']) . ($r['nam'] ? '<br><span class="muted">' . h(ten_ky($r)) . '</span>' : '<br><span class="muted">Thông tin chung</span>') . '</td>';
+    echo '<tr><td data-l="Thời gian" class="nowrap">' . h(ngay($r['thoi_gian'], true)) . '</td><td data-l="Người">' . h($r['ho_ten']) . '</td><td data-l="Thôn · kỳ" class="small">' . h($r['loai'] === 'xa' ? 'Cấp xã' : ($r['loai'] === 'noi_dung' ? 'Trang xã' : $r['ten_thon'])) . ($r['nam'] ? '<br><span class="muted">' . h(ten_ky($r)) . '</span>' : '<br><span class="muted">Thông tin chung</span>') . '</td>';
     echo '<td data-l="Nội dung">' . ($r['loai'] === 'trang_thai' ? '<b>' . h($r['truong']) . '</b>' : h($r['truong'])) . '</td><td data-l="Cũ"><span class="diff-old">' . nl2br(h(mb_strimwidth((string)$cu, 0, 200, '…', 'UTF-8'))) . '</span></td><td data-l="Mới"><span class="diff-new">' . nl2br(h(mb_strimwidth((string)$moi, 0, 300, '…', 'UTF-8'))) . '</span></td></tr>';
 }
 if (!$rows) echo '<tr><td colspan="6" class="empty">Chưa có thay đổi nào.</td></tr>';

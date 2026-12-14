@@ -14,7 +14,7 @@ echo head_tags('Xã Thông Minh — Nền tảng cơ sở dữ liệu thôn, t�
 echo '<link rel="stylesheet" href="' . h(asset('css/app.css')) . '"></head><body class="pf">' . staging_banner();
 ?>
 <header class="pf-top"><div class="wrap pf-top-in">
-  <a class="pf-logo" href="/"><img src="<?= h(asset('img/quoc-huy.png')) ?>" alt="" width="40" height="41"><span><strong>Xã Thông Minh</strong><small>Nền tảng dữ liệu thôn, tổ dân phố</small></span></a>
+  <a class="pf-logo" href="/"><?= xtm_logo(40) ?><span><strong>Xã Thông Minh</strong><small>Nền tảng dữ liệu thôn, tổ dân phố</small></span></a>
   <nav class="pf-nav" aria-label="Điều hướng"><a href="#tim-xa">Tìm xã</a><a href="#tinh-nang">Tính năng</a><a href="#dang-ky">Đăng ký tham gia</a><a class="btn sm" href="/dang-nhap">Đăng nhập</a></nav>
 </div></header>
 <main>
@@ -41,7 +41,7 @@ echo '<link rel="stylesheet" href="' . h(asset('css/app.css')) . '"></head><body
 <?php if ($recent): ?>
 <section class="section wrap"><div class="section-head"><div><div class="eyebrow">Đang tham gia</div><h2>Xã, phường trên nền tảng</h2></div></div>
 <div class="pf-xa-grid"><?php foreach ($recent as $x): ?>
-  <a class="pf-xa" href="<?= h(xa_url($x)) ?>"><img src="<?= h($x['logo'] ? '/' . $x['logo'] : asset('img/quoc-huy.png')) ?>" alt="" width="40" height="41" loading="lazy"><span><strong><?= h($x['ten']) ?></strong><small><?= h($x['tinh']) ?> · <?= so($x['so_thon']) ?> <?= h(mb_strtolower($x['ten_goi_thon'], 'UTF-8')) ?></small></span></a>
+  <a class="pf-xa" href="<?= h(xa_url($x)) ?>"><?= xa_mark($x, 40) ?><span><strong><?= h($x['ten']) ?></strong><small><?= h($x['tinh']) ?> · <?= so($x['so_thon']) ?> <?= h(mb_strtolower($x['ten_goi_thon'], 'UTF-8')) ?></small></span></a>
 <?php endforeach; ?></div></section>
 <?php endif; ?>
 

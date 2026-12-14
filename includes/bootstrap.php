@@ -7,7 +7,7 @@ error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
 ini_set('display_errors', '0');
 
 define('XTM_ROOT', dirname(__DIR__));
-define('XTM_VERSION', '1.0.0');
+define('XTM_VERSION', '1.1.0');
 
 $xtmConfig = XTM_ROOT . '/config.php';
 if (!is_file($xtmConfig)) {
@@ -23,6 +23,8 @@ if (!defined('DB_CHARSET')) define('DB_CHARSET', 'utf8mb4');
 if (!defined('SUBDOMAIN_MODE')) define('SUBDOMAIN_MODE', false);
 if (!defined('UPLOAD_MAX_MB')) define('UPLOAD_MAX_MB', 10);
 if (!defined('APP_ENV')) define('APP_ENV', 'production');
+if (!defined('MAP_TILE_URL')) define('MAP_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+if (!defined('MAP_ATTRIBUTION')) define('MAP_ATTRIBUTION', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
 date_default_timezone_set(APP_TIMEZONE);
 mb_internal_encoding('UTF-8');
 

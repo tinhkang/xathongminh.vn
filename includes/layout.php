@@ -50,6 +50,35 @@ function icon($name, $cls = 'ic')
     return '<svg class="' . h($cls) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>';
 }
 
+/** Logo nền tảng Xã Thông Minh (không dùng Quốc huy). */
+function xtm_logo($size = 40)
+{
+    return '<img class="xtm-logo" src="' . h(asset('img/xtm-logo.svg')) . '" alt="" width="' . (int)$size . '" height="' . (int)$size . '">';
+}
+
+/** Dấu nhận diện của xã: logo do xã tự tải lên; chưa có thì dùng chữ viết tắt tên xã. */
+function xa_mark($xa, $size = 40)
+{
+    if ($xa && !empty($xa['logo'])) return '<img class="xa-mark" src="/' . h(ltrim($xa['logo'], '/')) . '" alt="" width="' . (int)$size . '" height="' . (int)$size . '" style="object-fit:contain">';
+    if (!$xa) return xtm_logo($size);
+    return '<span class="xa-mono" style="width:' . (int)$size . 'px;height:' . (int)$size . 'px;font-size:' . round($size * 0.36) . 'px" aria-hidden="true">' . h(initials(ten_ngan($xa['ten']))) . '</span>';
+}
+
+/** Thư viện bản đồ + cấu hình nguồn ô bản đồ. */
+function map_assets()
+{
+    $cfg = array('tile' => MAP_TILE_URL, 'attr' => MAP_ATTRIBUTION, 'maxZoom' => 19);
+    return '<link rel="stylesheet" href="' . h(asset('vendor/leaflet/leaflet.css')) . '"><script src="' . h(asset('vendor/leaflet/leaflet.js')) . '"></script>'
+        . '<script>window.XTM_MAP=' . json_encode($cfg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ';</script><script src="' . h(asset('js/map.js')) . '"></script>';
+}
+
+/** Tâm bản đồ của xã: tọa độ xã khai báo, không có thì để trống (bản đồ tự canh theo các điểm). */
+function xa_map_center($xa)
+{
+    if ($xa && $xa['vi_do'] !== null && $xa['kinh_do'] !== null) return array((float)$xa['vi_do'], (float)$xa['kinh_do'], $xa['ban_do_zoom'] ? (int)$xa['ban_do_zoom'] : 14);
+    return null;
+}
+
 function head_tags($title, $desc = '', $robots = true)
 {
     $xa = current_xa();
@@ -73,7 +102,7 @@ function render_message($title, $msg, $back = true)
 {
     if (!headers_sent()) header('Content-Type: text/html; charset=utf-8');
     echo head_tags($title, '', false) . '<link rel="stylesheet" href="' . h(asset('css/app.css')) . '"></head><body class="msg-page">';
-    echo '<main class="msg-box"><img src="' . h(asset('img/quoc-huy.png')) . '" alt="" width="56" height="57"><h1>' . h($title) . '</h1><p>' . h($msg) . '</p>';
+    echo '<main class="msg-box">' . xa_mark(current_xa(), 56) . '<h1>' . h($title) . '</h1><p>' . h($msg) . '</p>';
     if ($back) echo '<p><a class="btn" href="' . h(u('')) . '">Về trang chủ</a></p>';
     echo '</main></body></html>';
 }
@@ -92,6 +121,7 @@ function admin_nav()
             array('quan-tri/dang-ky', 'mail', 'Đăng ký tham gia', $pending),
             array('quan-tri/tai-khoan', 'users', 'Tài khoản quản trị'),
             array('quan-tri/nhat-ky', 'history', 'Nhật ký hệ thống'),
+            array('quan-tri/chuyen-du-lieu', 'database', 'Chuyển dữ liệu hệ thống cũ'),
         );
     }
     $tg = ten_goi_thon();
@@ -115,6 +145,14 @@ function admin_nav()
         array('quan-tri/nhap-excel', 'excel', 'Nhập từ Excel'),
         array('quan-tri/ky', 'calendar', 'Kỳ cập nhật'),
         array('quan-tri/chi-tieu', 'list', 'Bộ chỉ tiêu'),
+        array('-', '', 'Hồ sơ xã'),
+        array('quan-tri/so-lieu-xa', 'chart', 'Số liệu cấp xã'),
+        array('quan-tri/noi-dung?loai=diem_den', 'map', 'Nét riêng – điểm đến'),
+        array('quan-tri/noi-dung?loai=ocop', 'shield', 'Sản phẩm OCOP'),
+        array('quan-tri/noi-dung?loai=du_an', 'building', 'Dự án – công trình'),
+        array('quan-tri/noi-dung?loai=co_so', 'home', 'Cơ sở – thiết chế'),
+        array('quan-tri/noi-dung?loai=tin', 'form', 'Tin đời sống'),
+        array('quan-tri/album', 'eye', 'Album ảnh'),
         array('-', '', 'Trang công khai'),
         array('quan-tri/can-bo', 'phone', 'Danh bạ cán bộ'),
         array('quan-tri/gop-y', 'mail', 'Hòm thư góp ý', $thuMoi),
@@ -135,7 +173,7 @@ function admin_start($title, $active = null, $actions = '')
     if (!headers_sent()) { header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store'); }
     echo head_tags($title . ' · ' . ($xa ? $xa['ten'] : 'Xã Thông Minh'), '', false);
     echo '<link rel="stylesheet" href="' . h(asset('css/admin.css')) . '"></head><body class="adm">' . staging_banner();
-    echo '<div class="adm-shell"><aside class="adm-side" id="adm-side"><div class="adm-brand"><img src="' . h($xa && $xa['logo'] ? '/' . ltrim($xa['logo'], '/') : asset('img/quoc-huy.png')) . '" alt="" width="36" height="37"><div><strong>' . h($xa ? $xa['ten'] : 'Xã Thông Minh') . '</strong><small>' . h($xa ? ten_tinh($xa['ma_tinh']) : 'Quản trị nền tảng') . '</small></div></div><nav class="adm-nav" aria-label="Chức năng quản trị">';
+    echo '<div class="adm-shell"><aside class="adm-side" id="adm-side"><div class="adm-brand">' . xa_mark($xa, 36) . '<div><strong>' . h($xa ? $xa['ten'] : 'Xã Thông Minh') . '</strong><small>' . h($xa ? ten_tinh($xa['ma_tinh']) : 'Quản trị nền tảng') . '</small></div></div><nav class="adm-nav" aria-label="Chức năng quản trị">';
     foreach (admin_nav() as $it) {
         if ($it[0] === '-') { echo '<div class="adm-nav-group">' . h($it[2]) . '</div>'; continue; }
         $on = ($active === $it[0]) ? ' class="on" aria-current="page"' : '';

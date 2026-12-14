@@ -5,7 +5,7 @@
  * - Thay đổi cấu trúc về sau thêm vào xtm_migrations() theo số phiên bản tăng dần.
  */
 
-define('XTM_SCHEMA_VERSION', 1);
+define('XTM_SCHEMA_VERSION', 2);
 
 function xtm_tables()
 {
@@ -290,14 +290,87 @@ function xtm_tables()
             thoi_gian DATETIME NOT NULL,
             KEY k_khoa (khoa, thoi_gian)
         ) $e",
+
+        // ---- Phiên bản 2: hồ sơ xã ----
+        // Số liệu cấp xã theo kỳ (danh mục chỉ số trong lib/XaThongMinh/ChiSoXa.php).
+        "CREATE TABLE IF NOT EXISTS {$p}xa_so_lieu (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            xa_id INT UNSIGNED NOT NULL,
+            ky_id INT UNSIGNED NOT NULL,
+            ma VARCHAR(40) NOT NULL,
+            so DECIMAL(20,4) NULL,
+            nguon VARCHAR(255) NULL,
+            ngay_cap_nhat DATETIME NOT NULL,
+            nguoi_cap_nhat INT UNSIGNED NULL,
+            UNIQUE KEY u_sl (xa_id, ky_id, ma)
+        ) $e",
+        // Nội dung trang xã. loai: diem_den (nét riêng) | tin (đời sống) | ocop | co_so | du_an
+        "CREATE TABLE IF NOT EXISTS {$p}noi_dung (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            xa_id INT UNSIGNED NOT NULL,
+            loai VARCHAR(20) NOT NULL,
+            tieu_de VARCHAR(255) NOT NULL,
+            tom_tat VARCHAR(500) NULL,
+            noi_dung TEXT NULL,
+            anh VARCHAR(255) NULL,
+            thon_id INT UNSIGNED NULL,
+            dia_chi VARCHAR(255) NULL,
+            dien_thoai VARCHAR(40) NULL,
+            vi_do DECIMAL(10,7) NULL,
+            kinh_do DECIMAL(10,7) NULL,
+            thuoc_tinh TEXT NULL,
+            thu_tu INT NOT NULL DEFAULT 0,
+            noi_bat TINYINT NOT NULL DEFAULT 0,
+            cong_khai TINYINT NOT NULL DEFAULT 1,
+            ngay_tao DATETIME NOT NULL,
+            ngay_cap_nhat DATETIME NULL,
+            nguoi_cap_nhat INT UNSIGNED NULL,
+            KEY k_xa (xa_id, loai, cong_khai, thu_tu)
+        ) $e",
+        // Tiến độ dự án. trang_thai: chuan_bi | dang_thuc_hien | tam_dung | hoan_thanh
+        "CREATE TABLE IF NOT EXISTS {$p}du_an_tien_do (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            noi_dung_id INT UNSIGNED NOT NULL,
+            ngay DATE NOT NULL,
+            trang_thai VARCHAR(20) NOT NULL,
+            tien_do TINYINT UNSIGNED NULL,
+            giai_ngan DECIMAL(20,0) NULL,
+            ghi_chu TEXT NULL,
+            tai_khoan_id INT UNSIGNED NULL,
+            ngay_tao DATETIME NOT NULL,
+            KEY k_nd (noi_dung_id, ngay)
+        ) $e",
+        // Ảnh: album chung của xã (noi_dung_id NULL) hoặc thư viện ảnh của một nội dung.
+        "CREATE TABLE IF NOT EXISTS {$p}anh (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            xa_id INT UNSIGNED NOT NULL,
+            noi_dung_id INT UNSIGNED NULL,
+            tep VARCHAR(255) NOT NULL,
+            chu_thich VARCHAR(255) NULL,
+            thu_tu INT NOT NULL DEFAULT 0,
+            ngay_tao DATETIME NOT NULL,
+            KEY k_xa (xa_id, noi_dung_id, thu_tu)
+        ) $e",
     );
 }
 
-/** Các bước nâng cấp cấu trúc theo phiên bản (thêm về sau, không sửa bước cũ). */
+/** Thêm cột nếu chưa có (chạy lại an toàn trên cả MySQL và MariaDB). */
+function xtm_add_column($table, $col, $def)
+{
+    $exists = (int)DB::val('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?', array(DB::t($table), $col));
+    if (!$exists) DB::conn()->exec('ALTER TABLE ' . DB::t($table) . ' ADD COLUMN `' . $col . '` ' . $def);
+}
+
+/** Các bước nâng cấp cấu trúc theo phiên bản (thêm về sau, không sửa bước cũ). Mỗi bước phải chạy lại được an toàn. */
 function xtm_migrations()
 {
     return array(
-        // 2 => array("ALTER TABLE ..."),
+        2 => function () {
+            xtm_add_column('xa', 'chatbot_url', 'VARCHAR(255) NULL');
+            xtm_add_column('xa', 'vi_do', 'DECIMAL(10,7) NULL');
+            xtm_add_column('xa', 'kinh_do', 'DECIMAL(10,7) NULL');
+            xtm_add_column('xa', 'ban_do_zoom', 'TINYINT NULL');
+        },
     );
 }
 
@@ -308,11 +381,12 @@ function xtm_migrate()
     foreach (xtm_tables() as $sql) DB::conn()->exec($sql);
     $done[] = 'Kiểm tra/tạo ' . count(xtm_tables()) . ' bảng dữ liệu';
     $cur = (int)setting('schema_version', 0);
-    if ($cur === 0) { setting_set('schema_version', XTM_SCHEMA_VERSION); $cur = XTM_SCHEMA_VERSION; }
-    foreach (xtm_migrations() as $ver => $stmts) {
+    if ($cur === 0) { setting_set('schema_version', 1); $cur = 1; }
+    foreach (xtm_migrations() as $ver => $step) {
         if ($ver <= $cur) continue;
-        foreach ($stmts as $sql) DB::conn()->exec(str_replace('{p}', DB_PREFIX, $sql));
+        $step();
         setting_set('schema_version', $ver);
+        $cur = $ver;
         $done[] = 'Nâng cấp cấu trúc lên phiên bản ' . $ver;
     }
     $done = array_merge($done, xtm_seed_catalog(), xtm_seed_chi_tieu());

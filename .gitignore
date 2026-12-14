@@ -7,3 +7,5 @@ tools/kiem-thu/node_modules/
 tools/kiem-thu/ket-qua/
 *.zip
 .DS_Store
+storage/nhap/*
+!storage/nhap/.gitkeep

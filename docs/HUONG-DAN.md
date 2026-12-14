@@ -59,6 +59,27 @@ Xã muốn dùng tên miền riêng (ví dụ `csdlthon.huongson.gov.vn`): trỏ
 - Số hóa biểu mẫu giấy: **Nhập từ Excel → Tải mẫu số liệu** (mỗi dòng một thôn) → điền → tải lên → xem trước → xác nhận (có thể chọn duyệt luôn).
 - **Tổng hợp toàn xã**: xem theo chỉ tiêu hoặc bảng chi tiết, xuất Excel, in. Trang công khai chỉ dùng số liệu **đã duyệt**.
 
+## 5a. Hồ sơ xã, bản đồ, trợ lý ảo (từ 1.1)
+
+- **Số liệu cấp xã** (menu Hồ sơ xã → Số liệu cấp xã): chọn kỳ, nhập các chỉ số chung của xã. Ô có nút “Gợi ý từ thôn” lấy tổng của các thôn đã duyệt cùng kỳ — xã kiểm tra rồi bấm để dùng. Số liệu thủ tục hành chính lấy từ Bộ phận một cửa; trang chủ tự tính tỷ lệ trước & đúng hạn.
+- **Nét riêng, OCOP, Dự án, Cơ sở, Tin**: mỗi mục có ảnh đại diện, thư viện ảnh (tối đa 30), vị trí trên bản đồ, nổi bật/thứ tự, ẩn/hiện. Dự án có phần **Tiến độ thực hiện** ở cuối trang sửa — mỗi lần cập nhật ghi một dòng (ngày, trạng thái, %, giải ngân, ghi chú).
+- **Album ảnh**: ảnh cảnh quan, hoạt động; chỉ đăng ảnh xã có quyền sử dụng.
+- **Bản đồ**: vào *Thông tin trang xã* chọn tâm bản đồ (bấm lên bản đồ hoặc dán tọa độ từ Google Maps). Thôn có tọa độ nhà văn hóa sẽ hiện trên bản đồ.
+  - Mặc định dùng máy chủ ô bản đồ của OpenStreetMap: **không cần key**, nhưng phải giữ dòng ghi công © OpenStreetMap (đã có sẵn) và không tải hàng loạt. Khi lượng truy cập lớn, đổi `MAP_TILE_URL` / `MAP_ATTRIBUTION` trong `config.php` sang nguồn tự lưu (PMTiles) hoặc nhà cung cấp có cam kết dịch vụ — không phải sửa mã.
+- **Trợ lý ảo**: dán địa chỉ https của chatbot xã vào *Thông tin trang xã*. Chatbot phải cho phép nhúng trong khung (iframe). Khung chatbot chỉ được tải khi người dân bấm nút.
+- **Biểu trưng**: không dùng Quốc huy. Xã tải logo riêng ở *Thông tin trang xã*; không có logo thì hiện chữ viết tắt tên xã.
+
+## 5b. Chuyển dữ liệu từ hệ thống cũ (SQL Server)
+
+Dành cho xã đang chạy hệ thống CSDL thôn bản ASP.NET (như Hương Sơn).
+1. Trên SQL Server Management Studio: chuột phải CSDL → **Tasks → Generate Scripts** → chọn bảng (hoặc tất cả) → **Advanced → Types of data to script = Data only** → lưu `.sql`.
+2. Khởi tạo xã trên nền tảng (nếu chưa có), rồi tải bản sao lưu dữ liệu xã đó.
+3. Quản trị nền tảng → **Chuyển dữ liệu hệ thống cũ** → tải tệp → xem trước số dòng từng loại → chọn xã nhận, đợt gán cho số liệu theo năm → **Chuyển dữ liệu**.
+4. Kiểm tra *Tổng hợp toàn xã*, cấp tài khoản thôn mới, tải lại ảnh.
+5. Trỏ tên miền cũ (ví dụ `huongson.xathongminh.com`) về nền tảng và khai báo làm *tên miền riêng* của xã: mã QR cũ `/CongKhai/{số}` và `/thon-{tên}` tự chuyển sang trang mới.
+
+Công cụ chỉ đọc câu INSERT trong tệp (không chạy SQL), chạy trong một giao dịch (lỗi là hoàn tác hết) và chạy lại được nhiều lần mà không tạo trùng.
+
 ## 6. Bảo mật đã có sẵn
 
 - Mật khẩu băm bcrypt; mật khẩu tạm bắt buộc đổi; khóa 15 phút sau 5 lần đăng nhập sai.
@@ -73,7 +94,7 @@ Xã muốn dùng tên miền riêng (ví dụ `csdlthon.huongson.gov.vn`): trỏ
 
 1. Sao lưu CSDL (Export trên hosting) và thư mục `uploads/`, `storage/`.
 2. Tải gói cập nhật (chỉ gồm tệp thay đổi), giải nén đè. Không ghi đè `config.php`.
-3. Đăng nhập quản trị nền tảng → mở `/install.php` → **Kiểm tra & nâng cấp cấu trúc CSDL**.
+3. Mở trang bất kỳ: hệ thống **tự nâng cấp cấu trúc CSDL** ở lượt truy cập đầu tiên (có khóa để chỉ chạy một lần). Có thể kiểm tra lại tại `/install.php` → **Kiểm tra & nâng cấp cấu trúc CSDL**.
 
 ## 8. Thử nghiệm cục bộ (dành cho kỹ thuật)
 
@@ -81,6 +102,6 @@ Xã muốn dùng tên miền riêng (ví dụ `csdlthon.huongson.gov.vn`): trỏ
 cp config.example.php config.php   # BASE_DOMAIN=localhost, SUBDOMAIN_MODE=true, APP_ENV=staging
 php -S 0.0.0.0:8080 tools/dev-router.php
 ./tools/kiem-thu/reset.sh          # cài lại CSDL thử
-node tools/kiem-thu/e2e.js         # 79 bài kiểm thử toàn luồng trên Chrome
+node tools/kiem-thu/e2e.js         # 112 bài kiểm thử toàn luồng trên Chrome
 ```
 Trình duyệt Chrome tự hiểu `thachha.localhost:8080` là máy mình nên thử được cả tên miền con.

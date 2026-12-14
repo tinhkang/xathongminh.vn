@@ -12,7 +12,7 @@ if (!$list) echo '<div class="card empty">Chưa có ' . h($tgl) . ' nào đang c
 echo '<div class="qr-grid qr-' . h($co) . '">';
 foreach ($list as $t) {
     $url = xa_url($xa, 'thon/' . $t['slug']);
-    echo '<div class="qr-card"><div class="qr-head"><img src="' . h($xa['logo'] ? '/' . $xa['logo'] : asset('img/quoc-huy.png')) . '" alt=""><div><b>' . h($xa['ten']) . '</b><small>' . h(ten_tinh($xa['ma_tinh'])) . '</small></div></div><div class="qr" data-url="' . h($url) . '" role="img" aria-label="Mã QR ' . h($t['ten']) . '"></div><h3>' . h($t['ten']) . '</h3><p>Quét mã để xem thông tin, số liệu và liên hệ cán bộ ' . h($tgl) . '</p><small class="qr-url">' . h(preg_replace('#^https?://#', '', $url)) . '</small></div>';
+    echo '<div class="qr-card"><div class="qr-head">' . xa_mark($xa, 32) . '<div><b>' . h($xa['ten']) . '</b><small>' . h(ten_tinh($xa['ma_tinh'])) . '</small></div></div><div class="qr" data-url="' . h($url) . '" role="img" aria-label="Mã QR ' . h($t['ten']) . '"></div><h3>' . h($t['ten']) . '</h3><p>Quét mã để xem thông tin, số liệu và liên hệ cán bộ ' . h($tgl) . '</p><small class="qr-url">' . h(preg_replace('#^https?://#', '', $url)) . '</small></div>';
 }
 echo '</div>';
 ?>

@@ -31,3 +31,8 @@ define('APP_SECRET', 'thay-bang-chuoi-ngau-nhien-dai-it-nhat-32-ky-tu');
 
 // Dung lượng tối đa mỗi tệp đính kèm (MB).
 define('UPLOAD_MAX_MB', 10);
+
+// Bản đồ (Leaflet). Mặc định dùng máy chủ ô bản đồ OpenStreetMap — không cần key.
+// Khi lên quy mô lớn, đổi sang nguồn tự lưu hoặc nhà cung cấp khác chỉ bằng 2 dòng dưới đây.
+define('MAP_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+define('MAP_ATTRIBUTION', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');

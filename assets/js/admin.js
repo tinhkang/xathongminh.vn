@@ -84,4 +84,24 @@
       document.querySelectorAll('input[name="' + all.getAttribute('data-check-all') + '"]').forEach(function (c) { if (!c.closest('tr') || !c.closest('tr').hidden) c.checked = all.checked; });
     });
   });
+
+  // Điền giá trị gợi ý: <button data-fill="#id" data-value="...">
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-fill]');
+    if (!b) return;
+    var el = document.querySelector(b.getAttribute('data-fill'));
+    if (el && !el.readOnly) { el.value = b.getAttribute('data-value'); el.dispatchEvent(new Event('input', { bubbles: true })); el.focus(); }
+  });
+  // Xem trước ảnh trước khi tải lên: <input type="file" data-preview="#id">
+  document.querySelectorAll('input[type=file][data-preview]').forEach(function (inp) {
+    inp.addEventListener('change', function () {
+      var box = document.querySelector(inp.getAttribute('data-preview'));
+      if (!box) return;
+      box.innerHTML = '';
+      Array.prototype.slice.call(inp.files || [], 0, 20).forEach(function (f) {
+        if (!/^image\//.test(f.type)) return;
+        var img = document.createElement('img'); img.src = URL.createObjectURL(f); img.alt = ''; box.appendChild(img);
+      });
+    });
+  });
 })();

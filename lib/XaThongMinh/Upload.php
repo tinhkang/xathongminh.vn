@@ -35,6 +35,22 @@ class Upload
         return array($f['tmp_name'], mb_substr($name, 0, 200), $ext, $mime, (int)$f['size']);
     }
 
+    /** Kiểm tra từng tệp của ô chọn nhiều tệp (name="field[]"). Trả về danh sách [tên gốc => kết quả check]. */
+    public static function checkMany($field, array $allowed, $maxMb = null, $maxFiles = 20)
+    {
+        $out = array();
+        if (empty($_FILES[$field]) || !is_array($_FILES[$field]['name'])) return $out;
+        $f = $_FILES[$field];
+        $n = min(count($f['name']), $maxFiles);
+        for ($i = 0; $i < $n; $i++) {
+            if ($f['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
+            $_FILES['__xtm_one'] = array('name' => $f['name'][$i], 'type' => $f['type'][$i], 'tmp_name' => $f['tmp_name'][$i], 'error' => $f['error'][$i], 'size' => $f['size'][$i]);
+            $out[] = array($f['name'][$i], self::check('__xtm_one', $allowed, $maxMb));
+        }
+        unset($_FILES['__xtm_one']);
+        return $out;
+    }
+
     /** Lưu tệp đính kèm vào storage/tep/{xa}/ (không truy cập trực tiếp từ web). Trả về đường dẫn tương đối. */
     public static function storePrivate(array $chk, $xaId)
     {
